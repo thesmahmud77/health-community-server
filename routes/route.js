@@ -9,14 +9,15 @@ import {
   getClientNotifications,
   markNotificationAsRead,
 } from "../controller/notification-controller/notification.controller.js";
-import {
-  createPrescription,
-  getUserPrescriptions,
-} from "../controller/prescription-controller/createPrescription.js";
 import { getPostApi } from "../controller/post-api/get-post.js";
 import { createTest } from "../controller/test-controller/createTest.js";
 import { getAllTests } from "../controller/test-controller/getAllTestsApi.js";
 import { getSingleTestById } from "../controller/test-controller/getSingleTestById.js";
+import { createPrescription } from "../controller/medicine-controller/create-prescription.js";
+import { getPrescriptions } from "../controller/medicine-controller/get-prescription.js";
+import { adminVerify } from "../Middleware/Admin/adminVerify.js";
+import { getPendingPost } from "../controller/Admin/Post-Admin/getPendingPost.js";
+import { deletePost } from "../controller/Admin/Post-Admin/deletePost.js";
 
 const route = Router();
 
@@ -33,10 +34,6 @@ route.get("/post/:id", getSingleData);
 route.post("/category", createCategories);
 route.get("/category", getAllCategories);
 
-// Prescription routes
-route.post("/prescriptions", createPrescription);
-route.get("/prescriptions", getUserPrescriptions);
-
 // Client notification routes
 route.get("/notifications", getClientNotifications);
 route.patch("/notifications/:id/read", markNotificationAsRead);
@@ -44,5 +41,12 @@ route.patch("/notifications/:id/read", markNotificationAsRead);
 route.post("/create-test", createTest);
 route.get("/test", getAllTests);
 route.get("/test/:id", getSingleTestById);
+
+route.post("/prescription", createPrescription);
+route.get("/prescription", getPrescriptions);
+
+// Admin routes
+route.get("/pending-post", adminVerify, getPendingPost);
+route.delete("/delete-post/:id", deletePost);
 
 export default route;
