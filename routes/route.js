@@ -18,6 +18,7 @@ import { getPrescriptions } from "../controller/medicine-controller/get-prescrip
 import { adminVerify } from "../Middleware/Admin/adminVerify.js";
 import { getPendingPost } from "../controller/Admin/Post-Admin/getPendingPost.js";
 import { deletePost } from "../controller/Admin/Post-Admin/deletePost.js";
+import { approvePost } from "../controller/Admin/Post-Admin/approvePost.js";
 
 const route = Router();
 
@@ -48,5 +49,6 @@ route.get("/prescription", getPrescriptions);
 // Admin routes
 route.get("/pending-post", adminVerify, getPendingPost);
 route.delete("/delete-post/:id", deletePost);
+route.patch("/approve-post/:id", approvePost);
 
 export default route;
