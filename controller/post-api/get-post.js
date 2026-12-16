@@ -2,7 +2,9 @@ import postDatabase from "../../models/post-actions/post.modal.js";
 
 export const getPostApi = async (req, res) => {
   try {
-    const posts = await postDatabase.find().sort({ createdAt: -1 });
+    const posts = await postDatabase
+      .find({ status: "approved" })
+      .sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: posts.length, posts });
   } catch (error) {
     res

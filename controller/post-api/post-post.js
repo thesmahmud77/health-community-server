@@ -3,35 +3,25 @@ import postDatabase from "../../models/post-actions/post.modal.js";
 
 export const createPost = async (req, res) => {
   try {
-    const postData = { ...req.body };
-    const { postType, category } = postData;
+    const { postType, category } = req.body;
 
-    const matchedPostType = await categoriesDatabase.findOne({ postType });
-    const isAvailable = Boolean(matchedPostType);
+    const categoryDoc = category
+      ? await categoriesDatabase.findOne({ category }).lean()
+      : null;
 
-    // ২. categoriesDatabase থেকে category-এর autoApprove অনুযায়ী status নির্ধারণ
-    let postStatus = "pending";
-
-    if (category) {
-      const categoryDoc = await categoriesDatabase.findOne({ category }).lean();
-      if (categoryDoc?.autoApprove === true) {
-        postStatus = "approved";
-      } else {
-        postStatus = "pending";
-      }
-    }
-    console.log(postStatus);
+    const isAvailable = Boolean(categoryDoc);
+    const status = categoryDoc?.approval === "Yes" ? "approved" : "pending";
 
     const createdPost = await postDatabase.create({
-      ...postData,
-      status: postStatus,
+      ...req.body,
+      status,
     });
 
     return res.status(201).json({
       success: true,
       exists: isAvailable,
       postType,
-      matchedPostType,
+      matchedPostType: categoryDoc,
       message: "পোস্ট সফলভাবে তৈরি হয়েছে",
       data: createdPost,
     });

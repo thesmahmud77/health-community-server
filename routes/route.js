@@ -15,10 +15,6 @@ import { getAllTests } from "../controller/test-controller/getAllTestsApi.js";
 import { getSingleTestById } from "../controller/test-controller/getSingleTestById.js";
 import { createPrescription } from "../controller/medicine-controller/create-prescription.js";
 import { getPrescriptions } from "../controller/medicine-controller/get-prescription.js";
-import { adminVerify } from "../Middleware/Admin/adminVerify.js";
-import { getPendingPost } from "../controller/Admin/Post-Admin/getPendingPost.js";
-import { deletePost } from "../controller/Admin/Post-Admin/deletePost.js";
-import { approvePost } from "../controller/Admin/Post-Admin/approvePost.js";
 
 const route = Router();
 
@@ -45,10 +41,5 @@ route.get("/test/:id", getSingleTestById);
 
 route.post("/prescription", createPrescription);
 route.get("/prescription", getPrescriptions);
-
-// Admin routes
-route.get("/pending-post", adminVerify, getPendingPost);
-route.delete("/delete-post/:id", deletePost);
-route.patch("/approve-post/:id", approvePost);
 
 export default route;
