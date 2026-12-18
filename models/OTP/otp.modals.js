@@ -20,6 +20,7 @@ const otpSchema = new mongoose.Schema(
       default: Date.now,
       expires: 300,
     },
+    expiresAt: { type: Date, required: true, index: { expires: 0 } },
   },
   {
     timestamps: true,
