@@ -1,3 +1,5 @@
+import { UserDatabase } from "../../models/Authentications/user.model.js";
+
 export const getMe = async (req, res) => {
   try {
     const user = await UserDatabase.findById(req.user.id).select("-password");

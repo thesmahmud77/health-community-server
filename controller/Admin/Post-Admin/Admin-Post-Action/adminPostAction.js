@@ -63,26 +63,51 @@ export const postStatusUpdate = async (req, res) => {
 export const deletePost = async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedPost = await postDatabase.findOneAndDelete(
-      buildPostFilter(id),
-    );
 
-    if (!deletedPost) {
-      return res.status(404).json({
+    console.log("Target User ID:", id);
+
+    // Validate ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
         success: false,
-        message: "পোস্টটি খুঁজে পাওয়া যায়নি",
+        message: "Invalid User ID.",
       });
     }
 
+    // Find user
+    const user = await userDatabase.findById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    // Prevent admin access removal
+    if (user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin access cannot be removed.",
+      });
+    }
+
+    // Update role
+    user.role = "none";
+
+    await user.save();
+
     return res.status(200).json({
       success: true,
-      message: "Post Delete Successfully",
-      deletedPost,
+      message: "User access removed successfully.",
+      user,
     });
   } catch (error) {
+    console.error("Remove Access Error:", error);
+
     return res.status(500).json({
       success: false,
-      message: "Admin Post Delete করা যায়নি",
+      message: "Failed to remove user access.",
       error: error.message,
     });
   }

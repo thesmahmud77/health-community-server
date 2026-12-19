@@ -30,7 +30,6 @@ const userSchema = new mongoose.Schema(
   },
 );
 
-const userDatabase =
-  mongoose.models.user || mongoose.model("user", userSchema, "user");
+const userDatabase = mongoose.model("userdatabases", userSchema);
 
 export default userDatabase;

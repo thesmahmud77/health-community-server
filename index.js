@@ -8,6 +8,7 @@ import route from "./routes/userRoute.js";
 import adminRoute from "./routes/adminRoute.js";
 import messageRoute from "./routes/messageRoute.js";
 import authRoute from "./routes/authRoute.js";
+import cookieParser from "cookie-parser";
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use(
   }),
 );
 app.use(express.json());
+app.use(cookieParser());
 
 // HTTP server + Socket.io
 const httpServer = http.createServer(app);

@@ -11,14 +11,13 @@ import { adminVerify } from "../Middleware/Admin/adminVerify.js";
 
 const adminRoute = Router();
 
-adminRoute.get("/overview", adminVerify, adminOverview);
-adminRoute.get("/all-post", adminVerify, adminAllPosts);
-adminRoute.get("/pending-post", adminVerify, pendingPost);
-adminRoute.patch("/post-status/:id", adminVerify, postStatusUpdate);
-adminRoute.delete("/delete-post/:id", adminVerify, deletePost);
+adminRoute.get("/overview/:id", adminOverview);
+adminRoute.get("/all-post", adminAllPosts);
+adminRoute.get("/pending-post", pendingPost);
+adminRoute.patch("/post-status/:id", postStatusUpdate);
+adminRoute.patch("/remove-access/:id", deletePost);
 
 // Admin All user
-
 adminRoute.get("/all-user", allUser);
 
 export default adminRoute;
