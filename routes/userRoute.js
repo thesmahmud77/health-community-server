@@ -18,6 +18,7 @@ import {
   togglePostReaction,
 } from "../controller/post-api/Post-Reactions/postReactionComment.controller.js";
 import { deletePost } from "../controller/post-api/delete.post.js";
+import { dpChecking } from "../controller/dpChecking/dpCh.js";
 
 const route = Router();
 
@@ -41,5 +42,6 @@ route.get("/test/:id", requireAuth, getSingleTestById);
 route.post("/prescription", requireAuth, createPrescription);
 route.get("/prescription", requireAuth, getPrescriptions);
 route.delete("/prescription/:id", requireAuth, deletePrescription);
+route.get("/mahmud", dpChecking);
 
 export default route;
