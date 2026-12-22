@@ -67,7 +67,7 @@ io.on("connection", (socket) => {
 app.use("/auth", authRoute);
 app.use("/api", route);
 app.use("/admin", adminRoute);
-app.use("/message", messageRoute);
+app.use("/api/message", messageRoute);
 
 // DB কানেক্ট করে তারপর httpServer চালু করো
 connectDB();

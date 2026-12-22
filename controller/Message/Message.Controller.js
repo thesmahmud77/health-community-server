@@ -1,93 +1,140 @@
-import { MessageDatabase } from "../../models/Message/message.modal.js";
+import { UserDatabase } from "../../models/Authentications/user.model.js";
+import { conversationDatabase } from "../../models/Message/conversation.modal.js";
+import { messageDatabase } from "../../models/Message/message.modal.js";
+import mongoose from "mongoose";
 
-// Helper: দুই ইউজারের আইডি দিয়ে একই roomId বানানো
-function getRoomId(userA, userB) {
-  return [String(userA), String(userB)].sort().join("_");
-}
+// আইডি সঠিক কিনা এবং নিজের আইডি কিনা যাচাই
+const checkOtherId = (myId, otherId) => {
+  if (!mongoose.Types.ObjectId.isValid(otherId)) return "সঠিক ইউজার আইডি দিন";
+  if (myId.equals(otherId)) return "নিজের সাথে চ্যাট করা যাবে না";
+  return null;
+};
 
-// ১. দুই ইউজারের সব মেসেজ লোড করা
+// GET /conversations
+export const getConversations = async (req, res) => {
+  try {
+    const conversations = await conversationDatabase
+      .find({
+        participants: req.user._id,
+      })
+      .populate("participants", "name avatar image")
+      .sort({ updatedAt: -1 });
+
+    return res.status(200).json({ success: true, conversations });
+  } catch (error) {
+    console.error("getConversations error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch conversations" });
+  }
+};
+
+// GET /:otherUserId
 export const getMessages = async (req, res) => {
   try {
-    const myUserId = req.user?.id || req.query.myUserId; // Better Auth / session থাকলে req.user.id
+    const userId = req.user._id;
     const { otherUserId } = req.params;
 
-    if (!myUserId || !otherUserId) {
-      return res
-        .status(400)
-        .json({ message: "myUserId and otherUserId are required" });
+    const idError = checkOtherId(userId, otherUserId);
+    if (idError) {
+      return res.status(400).json({ success: false, message: idError });
     }
 
-    const messages = await MessageDatabase.find({
-      $or: [
-        { senderId: myUserId, receiverId: otherUserId },
-        { senderId: otherUserId, receiverId: myUserId },
-      ],
-    }).sort({ createdAt: 1 });
-
-    res.status(200).json(messages);
-  } catch (error) {
-    console.error("getMessages error:", error);
-    res.status(500).json({ message: "Failed to load messages" });
-  }
-};
-
-// ২. মেসেজ DB-তে সেভ করা + Socket.io দিয়ে রিয়েল-টাইম পাঠানো
-export const sendMessage = async (req, res) => {
-  try {
-    const senderId = req.user?.id || req.body.senderId;
-    const { receiverId, text } = req.body;
-
-    if (!senderId || !receiverId || !text?.trim()) {
-      return res
-        .status(400)
-        .json({ message: "senderId, receiverId and text are required" });
-    }
-
-    // DB-তে সেভ
-    const savedMessage = await MessageDatabase.create({
-      senderId: String(senderId),
-      receiverId: String(receiverId),
-      text: text.trim(),
+    const conversation = await conversationDatabase.findOne({
+      participants: { $all: [userId, otherUserId] },
     });
 
-    // Express app-এ রাখা io ইনস্ট্যান্স নিয়ে রুমে emit
-    const io = req.app.get("io");
-    if (io) {
-      const roomId = getRoomId(senderId, receiverId);
-      io.to(roomId).emit("receive_message", savedMessage);
-
-      // ইনবক্স ব্যাজ/লিস্ট আপডেটের জন্য receiver-এর নিজস্ব রুমেও পাঠাতে পারো
-      io.to(`user:${receiverId}`).emit(
-        "new_message_notification",
-        savedMessage,
-      );
+    if (!conversation) {
+      return res
+        .status(200)
+        .json({ success: true, conversationId: null, messages: [] });
     }
 
-    res.status(201).json(savedMessage);
+    const messages = await messageDatabase
+      .find({
+        conversationId: conversation._id,
+      })
+      .sort({ createdAt: 1 });
+
+    return res.status(200).json({
+      success: true,
+      conversationId: conversation._id,
+      messages,
+    });
   } catch (error) {
-    console.error("sendMessage error:", error);
-    res.status(500).json({ message: "Failed to send message" });
+    console.error("getMessages error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch messages" });
   }
 };
 
-// ৩. ইনবক্স: কার কার সাথে চ্যাট হয়েছে তার লিস্ট
-export const getChatUsers = async (req, res) => {
+// POST /:receiverId
+export const sendMessage = async (req, res) => {
   try {
-    const myUserId = req.user?.id || req.params.userId;
+    const senderId = req.user._id;
+    const { receiverId } = req.params;
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
 
-    const messages = await Message.find({
-      $or: [{ senderId: myUserId }, { receiverId: myUserId }],
-    }).sort({ createdAt: -1 });
-
-    const userIds = new Set();
-    for (const msg of messages) {
-      const otherId = msg.senderId === myUserId ? msg.receiverId : msg.senderId;
-      userIds.add(otherId);
+    const idError = checkOtherId(senderId, receiverId);
+    if (idError) {
+      return res.status(400).json({ success: false, message: idError });
     }
 
-    res.status(200).json({ users: Array.from(userIds) });
+    if (!text) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Message text is required" });
+    }
+
+    const receiverExists = await UserDatabase.exists({ _id: receiverId });
+    if (!receiverExists) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Receiver not found" });
+    }
+
+    let conversation = await conversationDatabase.findOne({
+      participants: { $all: [senderId, receiverId] },
+    });
+
+    if (!conversation) {
+      conversation = await conversationDatabase.create({
+        participants: [senderId, receiverId],
+      });
+    }
+
+    const message = await messageDatabase.create({
+      conversationId: conversation._id,
+      senderId,
+      text,
+    });
+
+    conversation.updatedAt = new Date();
+    await conversation.save();
+
+    return res.status(201).json({
+      success: true,
+      conversationId: conversation._id,
+      message,
+    });
+  } catch (error) {
+    console.error("sendMessage error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to send message" });
+  }
+};
+
+export const getChatUsers = async (req, res) => {
+  try {
+    const users = await UserDatabase.find({
+      _id: { $ne: req.user._id },
+      isEmailVerified: true,
+    }).select("name avatar image");
+    res.json({ success: true, users });
   } catch (error) {
     console.error("getChatUsers error:", error);
-    res.status(500).json({ message: "Failed to load chat users" });
+    res.status(500).json({ success: false, message: "Failed to fetch users" });
   }
 };

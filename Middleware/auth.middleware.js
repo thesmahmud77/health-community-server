@@ -4,6 +4,8 @@ import { verifyToken } from "../utils/token.helper.js";
 export const requireAuth = async (req, res, next) => {
   try {
     const token = req.cookies?.token;
+    // console.log("Token পেয়েছি:", Boolean(token));
+    // console.log(token);
     const decoded = verifyToken(token);
 
     if (!decoded) {

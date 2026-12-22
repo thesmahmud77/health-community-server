@@ -2,12 +2,14 @@ import mongoose from "mongoose";
 
 const messageSchema = new mongoose.Schema(
   {
-    senderId: {
-      type: String,
+    conversationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Conversation",
       required: true,
     },
-    receiverId: {
-      type: String,
+    senderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserDatabase",
       required: true,
     },
     text: {
@@ -16,10 +18,7 @@ const messageSchema = new mongoose.Schema(
       trim: true,
     },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 );
 
-export const MessageDatabase =
-  mongoose.models.Message || mongoose.model("Message", messageSchema);
+export const messageDatabase = mongoose.model("Message", messageSchema);

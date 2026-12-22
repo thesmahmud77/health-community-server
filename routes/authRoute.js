@@ -11,7 +11,7 @@ const authRoute = Router();
 authRoute.post("/register", registerUser);
 authRoute.post("/otp-verify", otpVerify);
 authRoute.post("/login", loginUser);
-authRoute.post("/logout", logoutUser);
+authRoute.post("/logout", requireAuth, logoutUser);
 authRoute.get("/me", requireAuth, getMe);
 
 export default authRoute;
