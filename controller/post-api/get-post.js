@@ -12,3 +12,15 @@ export const getPostApi = async (req, res) => {
       .json({ success: false, message: "পোস্ট পাওয়া যায় নি", error });
   }
 };
+
+export const getMyPosts = async (req, res) => {
+  try {
+    const posts = await postDatabase
+      .find({ authorId: req.user._id })
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, posts });
+  } catch (error) {
+    console.error("getMyPosts error:", error);
+    res.status(500).json({ success: false, message: "পোস্ট পাওয়া যায়নি" });
+  }
+};
