@@ -17,7 +17,7 @@ const port = process.env.PORT || 5000;
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: "https://health-community-nub.vercel.app",
     credentials: true,
   }),
 );
@@ -28,7 +28,7 @@ app.use(cookieParser());
 const httpServer = http.createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: "https://health-community-nub.vercel.app",
     credentials: true,
   },
 });
