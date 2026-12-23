@@ -25,7 +25,7 @@ const route = Router();
 // POST Route API
 route.post("/create-post", requireAuth, createPost);
 route.get("/posts", getPostApi);
-route.get("/post/:id", requireAuth, getSingleData);
+route.get("/post/:id", getSingleData);
 route.delete("/post/:id", requireAuth, deletePost);
 route.get("/my-posts", requireAuth, getMyPosts);
 route.post("/posts/:postId/reaction", requireAuth, togglePostReaction);
