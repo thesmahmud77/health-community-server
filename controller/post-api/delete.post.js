@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import postDatabase from "../../models/post-actions/post.modal.js";
+import { createNotification } from "../../utils/createNotification.js";
 
 export const deletePost = async (req, res) => {
   try {
@@ -17,15 +18,30 @@ export const deletePost = async (req, res) => {
         .json({ success: false, message: "Post Not Found" });
     }
 
+    const actorId = req.user?._id || req.user?.id;
     const isAdmin = req.user?.role?.toLowerCase() === "admin";
-    const isOwner =
-      String(post.authorId) === String(req.user?._id || req.user?.id);
+    const isOwner = String(post.authorId) === String(actorId);
 
     if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
     await post.deleteOne();
+
+    // Admin অন্য কারও পোস্ট ডিলিট করলে লেখককে নোটিফিকেশন পাঠানো
+    if (isAdmin && !isOwner && post.authorId) {
+      try {
+        await createNotification({
+          actionUser: actorId,
+          receivedUser: post.authorId,
+          action: "POST_DELETED",
+          text: `অ্যাডমিন আপনার "${post.title || "Untitled"}" পোস্টটি ডিলিট করেছেন।`,
+          link: "/profile",
+        });
+      } catch (notifyErr) {
+        console.error("Delete post notification error:", notifyErr.message);
+      }
+    }
 
     return res.status(200).json({
       success: true,

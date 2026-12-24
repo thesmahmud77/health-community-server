@@ -2,6 +2,7 @@ import { UserDatabase } from "../../models/Authentications/user.model.js";
 import { conversationDatabase } from "../../models/Message/conversation.modal.js";
 import { messageDatabase } from "../../models/Message/message.modal.js";
 import mongoose from "mongoose";
+import { createNotification } from "../../utils/createNotification.js";
 
 // আইডি সঠিক কিনা এবং নিজের আইডি কিনা যাচাই
 const checkOtherId = (myId, otherId) => {
@@ -112,6 +113,22 @@ export const sendMessage = async (req, res) => {
 
     conversation.updatedAt = new Date();
     await conversation.save();
+
+    // রিসিভারকে নতুন মেসেজের নোটিফিকেশন পাঠানো
+    try {
+      const senderName = req.user?.name || "একজন সদস্য";
+      const preview = text.length > 60 ? `${text.slice(0, 60)}...` : text;
+
+      await createNotification({
+        actionUser: senderId,
+        receivedUser: receiverId,
+        action: "NEW_MESSAGE",
+        text: `${senderName} আপনাকে মেসেজ পাঠিয়েছেন: "${preview}"`,
+        link: `/messages?userId=${senderId}`,
+      });
+    } catch (notifyErr) {
+      console.error("Message notification error:", notifyErr.message);
+    }
 
     return res.status(201).json({
       success: true,

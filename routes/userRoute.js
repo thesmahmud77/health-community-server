@@ -36,7 +36,7 @@ route.post("/category", requireAuth, createCategories);
 route.get("/category", requireAuth, getAllCategories);
 
 route.post("/create-test", requireAuth, createTest);
-route.get("/test", requireAuth, getAllTests);
+route.get("/all-test", getAllTests);
 route.get("/test/:id", requireAuth, getSingleTestById);
 
 route.post("/prescription", requireAuth, createPrescription);

@@ -1,8 +1,15 @@
 import mongoose from "mongoose";
 import postDatabase from "../../../../models/post-actions/post.modal.js";
+import { createNotification } from "../../../../utils/createNotification.js";
 
 const buildPostFilter = (id) =>
   mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { PostId: id };
+
+const statusLabelMap = {
+  approved: "অনুমোদিত (Approved)",
+  rejected: "বাতিল (Rejected)",
+  pending: "অপেক্ষমাণ (Pending)",
+};
 
 export const pendingPost = async (req, res) => {
   try {
@@ -44,6 +51,26 @@ export const postStatusUpdate = async (req, res) => {
         success: false,
         message: "পোস্টটি খুঁজে পাওয়া যায়নি",
       });
+    }
+
+    // পোস্টের লেখককে নোটিফিকেশন পাঠানো
+    const actorId = req.user?._id || req.user?.id || null;
+    if (
+      updatedPost.authorId &&
+      String(updatedPost.authorId) !== String(actorId)
+    ) {
+      try {
+        const statusLabel = statusLabelMap[nextStatus] || nextStatus;
+        await createNotification({
+          actionUser: actorId,
+          receivedUser: updatedPost.authorId,
+          action: "POST_UPDATED",
+          text: `অ্যাডমিন আপনার "${updatedPost.title || "Untitled"}" পোস্টের স্ট্যাটাস ${statusLabel} করেছেন।`,
+          link: `/post/${updatedPost._id}`,
+        });
+      } catch (notifyErr) {
+        console.error("Post update notification error:", notifyErr.message);
+      }
     }
 
     return res.status(200).json({

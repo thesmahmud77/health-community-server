@@ -9,6 +9,8 @@ import adminRoute from "./routes/adminRoute.js";
 import messageRoute from "./routes/messageRoute.js";
 import authRoute from "./routes/authRoute.js";
 import cookieParser from "cookie-parser";
+import notificationRoute from "./routes/notificationRoute.js";
+import cronRoute from "./routes/cronRoute.js";
 
 dotenv.config();
 
@@ -68,6 +70,8 @@ app.use("/auth", authRoute);
 app.use("/api", route);
 app.use("/admin", adminRoute);
 app.use("/api/message", messageRoute);
+app.use("/api/notifications", notificationRoute);
+app.use("/api/cron", cronRoute);
 
 // DB কানেক্ট করে তারপর httpServer চালু করো
 connectDB();
